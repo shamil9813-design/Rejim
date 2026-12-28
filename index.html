@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Распорядок недели</title>
+<style>
+:root{
+  --bg:#0f1218;--panel:#181d28;--panel2:#222938;--line:#2b3242;
+  --fg:#eef1f7;--muted:#939bab;--acc:#ffb84d;--acc-ink:#241503;
+  --lock:#ffd166;--danger:#ff6b7a;--ok:#63d19e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 "PT Sans",Arial,sans-serif}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+header{max-width:880px;margin:0 auto;padding:20px 16px 8px}
+h1{margin:0 0 4px;font-size:26px;letter-spacing:.3px}
+.hsub{color:var(--muted);font-size:14px;max-width:70ch}
+
+#days{max-width:880px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 16px}
+.daybtn{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--fg);
+  border-radius:12px;padding:9px 16px;font-size:15px;cursor:pointer;transition:transform .1s,background .2s}
+.daybtn:hover{background:var(--panel2)}
+.daybtn:active{transform:scale(.95)}
+.daybtn.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+.daybtn .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-left:6px;vertical-align:2px}
+.daybtn .dot.full{background:var(--ok)}
+
+main{max-width:880px;margin:0 auto;padding:0 16px 70px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 12px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;
+  padding:10px 14px;font-size:14.5px;cursor:pointer;transition:transform .1s,background .2s}
+.btn:hover{background:var(--panel2)}
+.btn:active{transform:scale(.96)}
+.btn.prim{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+.btn.warn{border-color:rgba(255,107,122,.5);color:var(--danger)}
+.btn.small{padding:7px 10px;font-size:13px;border-radius:10px}
+.iconbtn{border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:10px;
+  width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+.iconbtn:hover{background:var(--panel)}
+.iconbtn.locked{border-color:var(--lock);color:var(--lock)}
+.iconbtn svg{display:block}
+select,input{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  border-radius:10px;padding:8px 10px;font-size:14px;font-family:inherit}
+select:focus,input:focus{outline:1px solid var(--acc)}
+
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.stat .warnnum{color:var(--danger)}
+
+.striphold{position:relative;margin:4px 0 16px}
+.strip{display:flex;height:28px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.strip .seg{height:100%;border-right:1px solid rgba(0,0,0,.25)}
+.strip .seg.last{border-right:none}
+.strip .seg.locked{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.28) 0 4px,transparent 4px 9px)}
+#nowline{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--danger);border-radius:2px}
+.stripaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+
+#blocks{list-style:none;margin:0;padding:0}
+.block{background:var(--panel);border:1px solid var(--line);border-left:5px solid #90a4ae;
+  border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.block.locked{border-color:rgba(255,209,102,.55);border-left-color:var(--lock);
+  background:linear-gradient(180deg,rgba(255,209,102,.07),transparent 60%)}
+.brow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:15.5px;min-width:104px}
+.bname{flex:1;min-width:140px;font-size:16px}
+.bdur{color:var(--muted);font-size:13px;white-space:nowrap}
+.tag2{font-size:11.5px;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.acts{display:flex;gap:6px;align-items:center}
+.badge{font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(255,107,122,.16);color:var(--danger);border:1px solid rgba(255,107,122,.4)}
+.badge.lockb{background:rgba(255,209,102,.14);color:var(--lock);border-color:rgba(255,209,102,.4)}
+
+.bform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.bform label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.bform .full{grid-column:1/-1}
+.bform .rowbtns{grid-column:1/-1;display:flex;gap:8px}
+input[type=time]{width:100%}
+input[type=number]{width:100%}
+
+.hint{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:72ch}
+.empty{color:var(--muted);text-align:center;padding:30px 0;border:1px dashed var(--line);border-radius:14px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Распорядок недели</h1>
+  <div class="hsub">У каждого дня своё расписание. Нажми на замок — и дело перестанет участвовать в перемешивании. Всё хранится в браузере, интернет не нужен.</div>
+</header>
+<nav id="days" aria-label="Дни недели"></nav>
+<main>
+  <div class="toolbar">
+    <button class="btn prim" id="btnAdd">Добавить дело</button>
+    <button class="btn" id="btnShuffle">Перемешать незакреплённые</button>
+    <select id="copyTo" aria-label="Куда скопировать день"></select>
+    <button class="btn small" id="btnCopy">Копировать день</button>
+    <button class="btn small warn" id="btnClear">Очистить день</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stBusy">0</b><span>часов занято</span></div>
+    <div class="stat"><b id="stFree">0</b><span>часов свободно</span></div>
+    <div class="stat"><b id="stLock">0</b><span>закреплено дел</span></div>
+    <div class="stat"><b id="stOver">0</b><span>пересечений</span></div>
+  </div>
+  <div class="striphold">
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <div class="stripaxis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    <div id="nowline" style="display:none"></div>
+  </div>
+  <ol id="blocks"></ol>
+  <p class="hint">Как работает перемешивание: закреплённые дела остаются на своих местах, а все остальные в случайном порядке раскладываются по свободным промежуткам между ними. Если в промежутках не хватило места — дело остаётся и подсвечивается как пересекающееся, тогда освободи время или закрепи поменьше. Время любого дела можно менять вручную через карандаш.</p>
+</main>
+<script>
+const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const CATS=[['Сон','#8c9eff'],['Прогулка','#4dd0e1'],['Хозяйство','#bcaaa4'],['Спорт','#ff8a65'],['Чтение','#aed581'],['Творчество','#b39ddb'],['Игра','#64b5f6'],['Еда','#ffb74d'],['Другое','#90a4ae']];
+const KEY='rasp-week-v1';
+
+function defDay(){
+  return [
+    {n:'Прогулка',c:'Прогулка',s:420,d:60,lock:false},
+    {n:'Игра',c:'Игра',s:480,d:60,lock:false},
+    {n:'Корова (работа)',c:'Хозяйство',s:540,d:60,lock:false},
+    {n:'Спорт',c:'Спорт',s:600,d:30,lock:false},
+    {n:'Чтение',c:'Чтение',s:630,d:30,lock:false},
+    {n:'Творчество',c:'Творчество',s:660,d:60,lock:false},
+    {n:'Корова',c:'Хозяйство',s:720,d:60,lock:false},
+    {n:'Игра',c:'Игра',s:780,d:60,lock:false},
+    {n:'Прогулка',c:'Прогулка',s:840,d:60,lock:false},
+    {n:'Корова (работа)',c:'Хозяйство',s:900,d:60,lock:false},
+    {n:'Творчество',c:'Творчество',s:960,d:60,lock:false},
+    {n:'Свободно: придумать самому',c:'Другое',s:1020,d:240,lock:false},
+    {n:'Прогулка',c:'Прогулка',s:1260,d:60,lock:false},
+    {n:'Прогулка',c:'Прогулка',s:1320,d:60,lock:false},
+    {n:'Сон',c:'Сон',s:1380,d:480,lock:true}
+  ];
+}
+function defaultState(){const o={};for(const d of DAYS)o[d]=defDay();return o;}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw)return null;
+    const st=JSON.parse(raw);
+    const out={};
+    for(const d of DAYS){
+      out[d]=(st[d]||[]).map(b=>({n:String(b.n||''),c:CATS.some(x=>x[0]===b.c)?b.c:'Другое',s:clampMin(+b.s||0),d:clampDur(+b.d||60),lock:!!b.lock}));
+    }
+    return out;
+  }catch(e){return null;}
+}
+function clampMin(m){m=Math.round(m);if(m<0)m=0;if(m>1439)m=1439;return m;}
+function clampDur(d){d=Math.round(d);if(d<5)d=5;if(d>720)d=720;return d;}
+let state=loadState()||defaultState();
+let cur='Пн';
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;}
+function fmt(m){m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
+function parseTime(v){const p=/^(\d{1,2}):(\d{2})$/.exec(v||'');if(!p)return null;const h=+p[1],mm=+p[2];if(h>23||mm>59)return null;return h*60+mm;}
+function catColor(c){for(const x of CATS)if(x[0]===c)return x[1];return '#90a4ae';}
+function intervalsOf(b){const s=b.s,e=(b.s+b.d)%1440;if((b.s+b.d)<=1440)return [[b.s,b.s+b.d]];return [[b.s,1440],[0,e]];}
+function merged(ints){const a=ints.slice().sort((x,y)=>x[0]-y[0]||x[1]-y[1]);const out=[];for(const iv of a){if(out.length&&iv[0]<=out[out.length-1][1]){out[out.length-1][1]=Math.max(out[out.length-1][1],iv[1]);}else out.push([iv[0],iv[1]]);}return out;}
+function gapsOf(locked){const busy=merged(locked.flatMap(intervalsOf));const g=[];let pos=0;for(const iv of busy){if(iv[0]>pos)g.push({from:pos,to:iv[0],used:0});pos=Math.max(pos,iv[1]);}if(pos<1440)g.push({from:pos,to:1440,used:0});return g;}
+function overlaps(dayArr){
+  const cnt=new Array(dayArr.length).fill(0);
+  for(let i=0;i<dayArr.length;i++)for(let j=i+1;j<dayArr.length;j++){
+    for(const a of intervalsOf(dayArr[i]))for(const b of intervalsOf(dayArr[j])){
+      if(a[0]<b[1]&&b[0]<a[1]){cnt[i]++;cnt[j]++;}
+    }
+  }
+  return cnt;
+}
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+function shuffleDay(){
+  const bs=state[cur];
+  const locked=bs.filter(b=>b.lock).slice().sort((a,b)=>a.s-b.s);
+  const gaps=gapsOf(locked);
+  const loose=shuffleArr(bs.filter(b=>!b.lock).map(b=>Object.assign({},b)));
+  const placed=[],rest=[];
+  for(const b of loose){
+    const fit=gaps.filter(g=>g.to-g.from-g.used>=b.d);
+    if(fit.length){
+      const g=fit[Math.floor(Math.random()*fit.length)];
+      b.s=g.from+g.used;g.used+=b.d;placed.push(b);
+    }else rest.push(b);
+  }
+  let all=locked.concat(placed,rest).sort((a,b)=>a.s-b.s);
+  state[cur]=all;save();render();
+}
+
+function renderDays(){
+  const nav=document.getElementById('days');nav.textContent='';
+  for(const d of DAYS){
+    const b=el('button','daybtn'+(d===cur?' on':''),d);
+    if(state[d].some(x=>x.lock)){const dot=el('span','dot full');b.appendChild(dot);}
+    b.addEventListener('click',()=>{cur=d;render();});
+    nav.appendChild(b);
+  }
+}
+
+function render(){
+  renderDays();
+  const bs=state[cur];
+  const ov=overlaps(bs);
+  document.getElementById('stBusy').textContent=(bs.reduce((s,b)=>s+b.d,0)/60).toFixed(1);
+  const free=1440-bs.reduce((s,b)=>s+b.d,0);
+  const f=document.getElementById('stFree');
+  f.textContent=(free/60).toFixed(1);
+  f.classList.toggle('warnnum',free<0);
+  document.getElementById('stLock').textContent=bs.filter(b=>b.lock).length;
+  const ovn=ov.reduce((s,x)=>s+x,0)/2;
+  const o=document.getElementById('stOver');
+  o.textContent=ovn;
+  o.classList.toggle('warnnum',ovn>0);
+  renderStrip(bs);
+  renderBlocks(bs,ov);
+  const sel=document.getElementById('copyTo');
+  if(!sel.options.length){
+    const optAll=el('option',null,'все дни');optAll.value='all';sel.appendChild(optAll);
+    for(const d of DAYS){const opt=el('option',null,d);opt.value=d;sel.appendChild(opt);}
+  }
+}
+
+function renderStrip(bs){
+  const strip=document.getElementById('strip');strip.textContent='';
+  const cells=new Array(96).fill(-1);
+  bs.forEach((b,i)=>{for(const iv of intervalsOf(b)){for(let m=iv[0];m<iv[1];m++)cells[Math.floor(m/15)]=i;}});
+  let i=0;
+  while(i<96){
+    let j=i;while(j+1<96&&cells[j+1]===cells[i])j++;
+    const seg=el('div','seg');
+    seg.style.flex=(j-i+1);
+    if(cells[i]===-1){seg.style.background='rgba(128,128,160,.14)';}
+    else{
+      seg.style.background=catColor(bs[cells[i]].c);
+      if(bs[cells[i]].lock)seg.classList.add('locked');
+    }
+    if(j-i+1<=3)seg.style.borderRight='none';
+    strip.appendChild(seg);
+    i=j+1;
+  }
+  const now=new Date();
+  const nowMin=now.getHours()*60+now.getMinutes();
+  const line=document.getElementById('nowline');
+  line.style.display='block';
+  line.style.left=(nowMin/1440*100)+'%';
+}
+
+function renderBlocks(bs,ov){
+  const list=document.getElementById('blocks');list.textContent='';
+  if(!bs.length){const e=el('li','empty','День пустой. Добавь первое дело.');list.appendChild(e);return;}
+  bs.forEach((b,i)=>{
+    const card=el('li','block'+(b.lock?' locked':''));
+    card.style.borderLeftColor=catColor(b.c);
+    if(b.edit){buildForm(card,b,i,bs);list.appendChild(card);return;}
+    const row=el('div','brow');
+    const t=el('div','time',fmt(b.s)+'–'+fmt((b.s+b.d)%1440));
+    const nm=el('div','bname',b.n);
+    const tag=el('span','tag2',b.c);tag.style.background='rgba(128,128,160,.16)';tag.style.color=catColor(b.c);
+    const du=el('div','bdur',b.d+' мин');
+    const acts=el('div','acts');
+    if(b.lock){const lb=el('span','badge lockb','закреплено');acts.appendChild(lb);}
+    if(ov[i]>0){const wb=el('span','badge','пересекается');acts.appendChild(wb);}
+    const lockBtn=el('button','iconbtn'+(b.lock?' locked':''));
+    lockBtn.setAttribute('aria-label',b.lock?'Открепить':'Закрепить');
+    lockBtn.title=b.lock?'Не перемешивать: выключить':'Не перемешивать';
+    lockBtn.innerHTML=ICONS[b.lock?'lock':'unlock'];
+    lockBtn.addEventListener('click',()=>{b.lock=!b.lock;save();render();});
+    const edBtn=el('button','iconbtn');edBtn.setAttribute('aria-label','Изменить');edBtn.title='Изменить';
+    edBtn.innerHTML=ICONS.edit;
+    edBtn.addEventListener('click',()=>{b.edit=true;render();});
+    const delBtn=el('button','iconbtn');delBtn.setAttribute('aria-label','Удалить');delBtn.title='Удалить';
+    delBtn.innerHTML=ICONS.del;
+    delBtn.addEventListener('click',()=>{bs.splice(i,1);save();render();});
+    acts.appendChild(lockBtn);acts.appendChild(edBtn);acts.appendChild(delBtn);
+    row.appendChild(t);row.appendChild(nm);row.appendChild(tag);row.appendChild(du);row.appendChild(acts);
+    card.appendChild(row);
+    list.appendChild(card);
+  });
+}
+
+function buildForm(card,b,i,bs){
+  const f=el('div','bform');
+  const mk=(lab,node,cls)=>{const w=el('div',cls||'');const l=el('label',null,lab);w.appendChild(l);w.appendChild(node);f.appendChild(w);};
+  const name=el('input');name.type='text';name.value=b.n;name.maxLength=60;
+  mk('Название',name,'full');
+  const cat=el('select');
+  for(const c of CATS){const o=el('option',null,c[0]);o.value=c[0];if(c[0]===b.c)o.selected=true;cat.appendChild(o);}
+  mk('Тип',cat);
+  const tm=el('input');tm.type='time';tm.value=fmt(b.s);
+  mk('Начало',tm);
+  const du=el('input');du.type='number';du.min='5';du.max='720';du.step='5';du.value=String(b.d);
+  mk('Длина, минут',du);
+  const lk=el('input');lk.type='checkbox';lk.checked=b.lock;lk.style.width='auto';
+  const lkw=el('div','full');const lkl=el('label');lkl.style.display='flex';lkl.style.gap='8px';lkl.style.alignItems='center';lkl.style.color='var(--fg)';lkl.style.fontSize='14px';
+  lkl.appendChild(lk);lkl.appendChild(el('span',null,'Закрепить: не перемешивать и не сдвигать'));
+  lkw.appendChild(lkl);f.appendChild(lkw);
+  const btns=el('div','rowbtns');
+  const ok=el('button','btn prim','Сохранить');
+  ok.addEventListener('click',()=>{
+    const t=parseTime(tm.value);
+    if(t==null){tm.focus();return;}
+    b.n=name.value.trim()||'Без названия';
+    b.c=cat.value;b.s=clampMin(t);b.d=clampDur(+du.value||60);b.lock=lk.checked;delete b.edit;
+    state[cur]=bs.slice().sort((a,c)=>a.s-c.s);save();render();
+  });
+  const cancel=el('button','btn','Отмена');
+  cancel.addEventListener('click',()=>{delete b.edit;render();});
+  btns.appendChild(ok);btns.appendChild(cancel);
+  f.appendChild(btns);
+  card.appendChild(f);
+}
+
+const ICONS={
+ lock:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V7a3 3 0 0 0-6 0v3z" fill="currentColor"/></svg>',
+ unlock:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 10V7a5 5 0 0 1 9.6-2l-1.9.8A3 3 0 0 0 9 7v3h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1z" fill="currentColor"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 17.2 16.5 4.7a2 2 0 0 1 2.8 0l.1.1a2 2 0 0 1 0 2.8L6.9 20H4v-2.8zm2-.7.9-.9-1.5-1.5-.9.9v1.5h1.5zM17.9 6.2l-1.5 1.5 1.5 1.5 1.5-1.5-1.5-1.5z" fill="currentColor"/></svg>',
+ del:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z" fill="currentColor"/></svg>'
+};
+
+document.getElementById('btnAdd').addEventListener('click',()=>{
+  state[cur].push({n:'Новое дело',c:'Другое',s:720,d:60,lock:false,edit:true});
+  save();render();
+  const list=document.querySelectorAll('#blocks .block');
+  if(list.length)list[list.length-1].scrollIntoView({block:'center'});
+});
+document.getElementById('btnShuffle').addEventListener('click',shuffleDay);
+document.getElementById('btnCopy').addEventListener('click',()=>{
+  const to=document.getElementById('copyTo').value;
+  const src=state[cur].map(b=>Object.assign({},b));
+  if(to==='all'){for(const d of DAYS)if(d!==cur)state[d]=src.map(b=>Object.assign({},b));}
+  else if(to!==cur)state[to]=src.map(b=>Object.assign({},b));
+  save();render();
+});
+document.getElementById('btnClear').addEventListener('click',()=>{
+  if(confirm('Удалить все дела из дня '+cur+'?')){state[cur]=[];save();render();}
+});
+setInterval(()=>{const now=new Date();const nowMin=now.getHours()*60+now.getMinutes();
+  const line=document.getElementById('nowline');
+  line.style.left=(nowMin/1440*100)+'%';},60000);
+render();
+</script>
+</body>
+</html>
