@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a1a4a'/%3E%3Crect x='10' y='14' width='44' height='40' rx='6' fill='none' stroke='%23ffb84d' stroke-width='4'/%3E%3Cline x1='10' y1='28' x2='54' y2='28' stroke='%23ffb84d' stroke-width='4'/%3E%3Ccircle cx='22' cy='38' r='3.5' fill='%23ffb84d'/%3E%3Ccircle cx='32' cy='38' r='3.5' fill='%23ffb84d'/%3E%3Ccircle cx='42' cy='38' r='3.5' fill='%23ffb84d'/%3E%3Ccircle cx='22' cy='47' r='3.5' fill='%23ffb84d'/%3E%3Ccircle cx='32' cy='47' r='3.5' fill='%23ffb84d'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f1218">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Расписание">
 <title>Распорядок недели</title>
 <style>
 :root{
@@ -345,6 +352,11 @@ setInterval(()=>{const now=new Date();const nowMin=now.getHours()*60+now.getMinu
   const line=document.getElementById('nowline');
   line.style.left=(nowMin/1440*100)+'%';},60000);
 render();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+}
 </script>
 </body>
 </html>
